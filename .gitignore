@@ -1,0 +1,10 @@
+node_modules/
+.env
+data/
+*.pem
+*.key
+*.mp4
+*.mov
+*.webm
+.DS_Store
+npm-debug.log*

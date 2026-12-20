@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Lint (syntax check, zero deps)
+        run: npm run lint
+
+      - name: Unit & integration tests
+        run: npm test
+
+      - name: Reproducible demo benchmark
+        run: npm run demo
+
+      - name: Secret scan (gitleaks default ruleset)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

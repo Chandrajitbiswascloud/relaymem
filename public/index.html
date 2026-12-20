@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RelayMem — Shared Memory for Coding Agents</title>
+  <style>
+:root {
+  --bg: #0b0e14;
+  --surface: #121721;
+  --surface-2: #182030;
+  --border: #253046;
+  --border-strong: #32415f;
+  --text: #eef2f9;
+  --muted: #93a1b8;
+  --accent: #38bdf8;
+  --emerald: #10b981;
+  --emerald-bg: rgba(16, 185, 129, 0.12);
+  --amber: #f59e0b;
+  --amber-bg: rgba(245, 158, 11, 0.12);
+  --rose: #f43f5e;
+  --rose-bg: rgba(244, 63, 94, 0.12);
+  --violet: #a78bfa;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: radial-gradient(circle at top right, #122036 0%, var(--bg) 42%);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+code, pre { font-family: var(--mono); }
+
+.app-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 24px 64px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #38bdf8, #10b981);
+  color: #061018;
+  font-weight: 800;
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+}
+
+.brand-title {
+  font-weight: 700;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.badge-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+
+.meta-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.meta-code {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+/* Toggle */
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.toggle input { display: none; }
+.toggle-track {
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: #334155;
+  position: relative;
+  transition: background 0.2s;
+}
+.toggle-track::after {
+  content: "";
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.2s;
+}
+.toggle input:checked + .toggle-track {
+  background: var(--amber);
+}
+.toggle input:checked + .toggle-track::after {
+  transform: translateX(13px);
+}
+
+/* Pills */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+.pill-accent { color: var(--accent); border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.1); }
+.pill-emerald { color: var(--emerald); border-color: rgba(16, 185, 129, 0.35); background: var(--emerald-bg); }
+.pill-amber { color: var(--amber); border-color: rgba(245, 158, 11, 0.35); background: var(--amber-bg); }
+.pill-rose { color: var(--rose); border-color: rgba(244, 63, 94, 0.35); background: var(--rose-bg); }
+.pill-violet { color: var(--violet); border-color: rgba(167, 139, 250, 0.35); background: rgba(167, 139, 250, 0.12); }
+.pill-mini {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--accent);
+  margin-left: 4px;
+}
+
+/* Metrics strip */
+.metrics-strip {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.metric-hero {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.06));
+  border-color: rgba(16, 185, 129, 0.4);
+}
+.metric-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.metric-value { font-size: 28px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.metric-hero .metric-value { color: #34d399; }
+.metric-value.amber { color: var(--amber); }
+.metric-foot { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 18px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--text); }
+.tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.tab-count {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.tab-count.has-pending {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.tab-panel { display: none; padding-top: 20px; }
+.tab-panel.active { display: block; }
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.panel-header h2 { margin: 0 0 4px; font-size: 20px; }
+.mono-subtle { font-family: var(--mono); font-size: 13px; color: var(--accent); font-weight: 400; margin-left: 8px; }
+.muted { color: var(--muted); margin: 0; }
+.small { font-size: 12px; }
+
+/* Buttons & Inputs */
+.btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.08s, background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-sm { padding: 6px 10px; font-size: 12px; }
+.btn-primary { background: var(--accent); color: #05111c; border-color: transparent; }
+.btn-primary:hover:not(:disabled) { background: #7dd3fc; }
+.btn-emerald { background: var(--emerald); color: #03150e; border-color: transparent; }
+.btn-emerald:hover:not(:disabled) { background: #34d399; }
+.btn-amber { background: var(--amber); color: #191003; border-color: transparent; }
+.btn-outline { background: transparent; border-color: var(--border-strong); }
+.btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+.btn-danger { background: var(--rose-bg); border-color: rgba(244, 63, 94, 0.4); color: #fda4af; }
+
+input, select, textarea {
+  background: #0d121b;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 13px;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Demo Stepper */
+.demo-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.step-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+.step-body h3 { margin: 8px 0 4px; font-size: 14px; }
+.step-body p { margin: 0; font-size: 12px; color: var(--muted); }
+
+.inline-select {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.demo-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.card h3 { margin: 6px 0 4px; font-size: 15px; }
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.run-stats {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.timeline { display: flex; flex-direction: column; gap: 8px; }
+.tl-item {
+  border-left: 3px solid var(--border-strong);
+  background: #0d121b;
+  border-radius: 0 8px 8px 0;
+  padding: 9px 12px;
+}
+.tl-item.failed { border-left-color: var(--rose); }
+.tl-item.passed { border-left-color: var(--emerald); }
+.tl-item.skipped { border-left-color: var(--accent); }
+.tl-item.recalled { border-left-color: var(--violet); }
+.tl-item.blocked_review, .tl-item.corrected { border-left-color: var(--amber); }
+.tl-title { font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+.tl-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.code-box {
+  background: #090d13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 0;
+  font-size: 12px;
+  overflow-x: auto;
+  color: #cbd5e1;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.empty-state {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 18px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+/* Memory & Review */
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.search-input { width: 100%; padding: 10px 12px; }
+.filter-pills, .config-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.filter-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.filter-pill.active {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: var(--accent);
+}
+
+.memory-list, .handoff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mem-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.mem-card.pending_review { border-color: rgba(245, 158, 11, 0.55); }
+.mem-card.superseded { opacity: 0.72; border-style: dashed; }
+.mem-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mem-badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.mem-title { font-weight: 700; font-size: 14px; }
+.mem-content { font-size: 13px; color: #cbd5e1; margin: 6px 0; }
+.mem-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); display: flex; gap: 12px; flex-wrap: wrap; }
+.mem-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Handoffs */
+.handoff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.ho-box {
+  background: #0d121b;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+}
+.ho-box h4 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.ho-box.done h4 { color: var(--emerald); }
+.ho-box.next h4 { color: var(--accent); }
+.ho-box.broken h4 { color: var(--rose); }
+.ho-box ul { margin: 0; padding-left: 16px; font-size: 12px; color: #cbd5e1; }
+
+/* Forms */
+.form-grid { display: flex; flex-direction: column; gap: 10px; }
+.form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.form-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.inline-form { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+.inline-form input { flex: 1; min-width: 160px; }
+
+/* Keys & MCP */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.keys-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.key-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #0d121b;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+.key-row.revoked { opacity: 0.5; }
+.scope-tester {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.scope-tester h4 { margin: 0 0 4px; }
+.scope-result {
+  margin-top: 8px;
+  font-size: 12px;
+  font-family: var(--mono);
+  padding: 8px 10px;
+  border-radius: 6px;
+  display: none;
+}
+.scope-result.ok { display: block; background: var(--emerald-bg); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+.scope-result.err { display: block; background: var(--rose-bg); color: #fda4af; border: 1px solid rgba(244,63,94,0.4); }
+
+.cli-box {
+  margin-top: 12px;
+  background: #0d121b;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cli-box code { color: var(--emerald); font-size: 12px; }
+
+.audit-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+.audit-row {
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--muted);
+  border-bottom: 1px solid rgba(37, 48, 70, 0.5);
+  padding: 4px 0;
+  display: flex;
+  gap: 10px;
+}
+.audit-row .act { color: var(--accent); min-width: 145px; }
+
+/* On-call */
+.preset-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.oncall-card {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(18, 23, 33, 0.96));
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 12px;
+  padding: 18px;
+}
+.oncall-fix {
+  background: #090d13;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+  padding: 12px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  margin-top: 10px;
+  overflow-x: auto;
+}
+
+/* Modal & Toast */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 12, 0.78);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 100;
+}
+.modal-backdrop[hidden] { display: none; }
+.modal {
+  width: 100%;
+  max-width: 600px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 18px;
+}
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #1e293b;
+  border: 1px solid var(--accent);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  z-index: 200;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+.toast[hidden] { display: none; }
+
+@media (max-width: 980px) {
+  .metrics-strip, .demo-stepper, .demo-compare-grid, .two-col, .handoff-grid, .form-row, .form-row-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">R</div>
+        <div>
+          <div class="brand-title">RelayMem <span class="pill pill-accent">Path 2 · Geniffy</span></div>
+          <div class="brand-sub">Shared Memory for Coding Agents · Claude Code · Cursor · Codex · OpenCode</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="badge-group">
+          <span class="meta-label">SPACE</span>
+          <code class="meta-code" id="spaceName">kolkata-fintech-api</code>
+        </div>
+        <div class="pill" id="backendBadge">Local Relay Mode</div>
+        <label class="toggle" title="When ON, learned skills wait for human approval before teammates' agents auto-apply them">
+          <input type="checkbox" id="reviewModeToggle" checked />
+          <span class="toggle-track"></span>
+          <span class="toggle-label">Review Gate <strong id="reviewModeState">ON</strong></span>
+        </label>
+        <button class="btn btn-ghost btn-sm" id="resetDemoBtn">Reset Demo</button>
+      </div>
+    </header>
+
+    <!-- Headline Savings Strip -->
+    <section class="metrics-strip">
+      <div class="metric-card metric-hero">
+        <div class="metric-label">Tokens Saved (Memory ON vs OFF)</div>
+        <div class="metric-value" id="metricTokensSaved">—</div>
+        <div class="metric-foot" id="metricTokensPct">Run Agent A &amp; Agent B to measure</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Steps Saved</div>
+        <div class="metric-value" id="metricStepsSaved">—</div>
+        <div class="metric-foot" id="metricStepsDetail">Fewer tool turns per bug</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Dead Ends Skipped</div>
+        <div class="metric-value" id="metricDeadEndsSkipped">—</div>
+        <div class="metric-foot">Failed fixes never retried</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Pending Review</div>
+        <div class="metric-value amber" id="metricPendingCount">0</div>
+        <div class="metric-foot">Learned skills awaiting human OK</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="demo">Live Demo</button>
+      <button class="tab" data-tab="memory">Memory &amp; Review <span class="tab-count" id="tabPendingBadge"></span></button>
+      <button class="tab" data-tab="handoffs">Handoffs <span class="tab-count" id="tabHandoffBadge">0</span></button>
+      <button class="tab" data-tab="oncall">On-Call Agent <span class="pill-mini">Stretch</span></button>
+      <button class="tab" data-tab="keys">Keys &amp; MCP Setup</button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: LIVE DEMO -->
+      <section class="tab-panel active" id="panel-demo">
+        <div class="panel-header">
+          <div>
+            <h2>End-to-End Bug Demo <span class="mono-subtle">demo-target/webhook.js</span></h2>
+            <p class="muted">
+              Runs real <code>node --test</code> executions against a UPI payment webhook verifier bug
+              (<code>ERR_WEBHOOK_INVALID_SIGNATURE</code>). Watch Agent A burn tokens on 2 dead ends,
+              approve its skill, then watch a fresh Agent B in another tool skip both dead ends and pass on attempt #1.
+            </p>
+          </div>
+        </div>
+
+        <div class="demo-stepper">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <h3>Agent A · Memory OFF</h3>
+              <p>Claude Code hits the bug blind, tries 2 failing fixes, finds Fix #3, records dead ends, proposes skill &amp; leaves handoff.</p>
+            </div>
+            <button class="btn btn-primary" id="runAgentABtn">Run Agent A</button>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <h3>Human Review Gate</h3>
+              <p id="reviewStepCopy">Waiting for Agent A to propose a learned skill.</p>
+            </div>
+            <button class="btn btn-amber" id="quickApproveBtn" disabled>Approve Skill</button>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <h3>Agent B · Memory ON</h3>
+              <div class="inline-select">
+                <select id="agentBTool">
+                  <option value="cursor">Cursor (Priya)</option>
+                  <option value="codex">Codex (Rohan)</option>
+                  <option value="opencode">OpenCode (Dev)</option>
+                </select>
+                <button class="btn btn-emerald" id="runAgentBBtn">Run Agent B</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <h3><code>correct()</code> Stale Fix</h3>
+              <p>Dual-secret rotation breaks Fix #3. Agent calls <code>correct()</code> to supersede it and save Fix #4 (5/5 tests pass).</p>
+            </div>
+            <button class="btn btn-outline" id="runCorrectBtn">Run Regression &amp; correct()</button>
+          </div>
+        </div>
+
+        <div class="demo-compare-grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="pill pill-rose">Memory OFF · Baseline</span>
+                <h3 id="agentATitle">Agent A (Claude Code)</h3>
+              </div>
+              <div class="run-stats" id="agentAStats">Not run yet</div>
+            </div>
+            <div class="timeline" id="agentATimeline">
+              <div class="empty-state">Click <strong>Run Agent A</strong> to execute real tests against the buggy webhook verifier.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="pill pill-emerald">Memory ON · briefing()</span>
+                <h3 id="agentBTitle">Agent B (Cursor)</h3>
+              </div>
+              <div class="run-stats" id="agentBStats">Not run yet</div>
+            </div>
+            <div class="timeline" id="agentBTimeline">
+              <div class="empty-state">Run Agent B after Agent A to watch it skip both dead ends and apply the working fix on Attempt #1.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div class="card-head">
+            <div>
+              <h3>Live <code>briefing()</code> Snapshot</h3>
+              <p class="muted small">Exactly what a fresh coding agent receives before touching a line of code.</p>
+            </div>
+            <div class="inline-select">
+              <input type="text" id="briefingTaskInput" value="Fix ERR_WEBHOOK_INVALID_SIGNATURE on UPI payment webhook" />
+              <button class="btn btn-ghost btn-sm" id="refreshBriefingBtn">Call briefing()</button>
+            </div>
+          </div>
+          <pre class="code-box" id="briefingOutput">Click "Call briefing()" or run the demo steps above.</pre>
+        </div>
+
+        <div class="card" id="correctResultCard" style="margin-top: 16px; display: none;">
+          <div class="card-head">
+            <div>
+              <span class="pill pill-amber">correct() Timeline</span>
+              <h3>Stale Fix Superseded</h3>
+            </div>
+            <div class="run-stats" id="correctStats"></div>
+          </div>
+          <div class="timeline" id="correctTimeline"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MEMORY & REVIEW -->
+      <section class="tab-panel" id="panel-memory">
+        <div class="panel-header">
+          <div>
+            <h2>Shared Memory &amp; Review Queue</h2>
+            <p class="muted">Search dead ends, decisions, approved skills, pending-review skills, and superseded fixes.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="openRememberBtn">+ Remember</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" class="search-input" id="memorySearchInput" placeholder="Search errors, dead ends, fixes, outages (e.g. rawBody, PgBouncer, ERR_WEBHOOK)..." />
+          <div class="filter-pills" id="memoryFilters">
+            <button class="filter-pill active" data-filter="all">All</button>
+            <button class="filter-pill" data-filter="pending_review">Pending Review</button>
+            <button class="filter-pill" data-filter="dead_end">Dead Ends</button>
+            <button class="filter-pill" data-filter="skill">Skills</button>
+            <button class="filter-pill" data-filter="superseded">Superseded</button>
+            <button class="filter-pill" data-filter="decision">Decisions</button>
+            <button class="filter-pill" data-filter="incident">Incidents</button>
+          </div>
+        </div>
+
+        <div class="memory-list" id="memoryList"></div>
+      </section>
+
+      <!-- TAB 3: HANDOFFS -->
+      <section class="tab-panel" id="panel-handoffs">
+        <div class="panel-header">
+          <div>
+            <h2>Session Handoffs <span class="mono-subtle">done · next · broken</span></h2>
+            <p class="muted">Every session ends with a structured handoff that the next agent — in any tool — picks up via <code>briefing()</code>.</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px;">
+          <h3>Record Manual Handoff</h3>
+          <form id="handoffForm" class="form-grid">
+            <div class="form-row">
+              <label>Agent Tool
+                <select id="hoTool">
+                  <option value="claude-code">Claude Code</option>
+                  <option value="cursor">Cursor</option>
+                  <option value="codex">Codex</option>
+                  <option value="opencode">OpenCode</option>
+                </select>
+              </label>
+              <label>Teammate
+                <input type="text" id="hoTeammate" value="Arjun Sen" required />
+              </label>
+              <label>Summary
+                <input type="text" id="hoSummary" placeholder="Brief summary of session" />
+              </label>
+            </div>
+            <div class="form-row-3">
+              <label>Done (one per line)
+                <textarea id="hoDone" rows="2" placeholder="Fixed webhook rawBody check"></textarea>
+              </label>
+              <label>Next (one per line)
+                <textarea id="hoNext" rows="2" placeholder="Verify dual-secret rotation in staging"></textarea>
+              </label>
+              <label>Broken (one per line)
+                <textarea id="hoBroken" rows="2" placeholder="None, or list failing tests"></textarea>
+              </label>
+            </div>
+            <div><button type="submit" class="btn btn-primary btn-sm">Save Handoff</button></div>
+          </form>
+        </div>
+
+        <div class="handoff-list" id="handoffList"></div>
+      </section>
+
+      <!-- TAB 4: ON-CALL AGENT (STRETCH) -->
+      <section class="tab-panel" id="panel-oncall">
+        <div class="panel-header">
+          <div>
+            <h2>On-Call Incident Recall Agent <span class="pill pill-accent">Stretch Goal</span></h2>
+            <p class="muted">Paste an incoming production alert. The agent searches past incident memories and brings back the exact step that fixed it.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="preset-row">
+            <span class="muted small">Try live alerts:</span>
+            <button class="btn btn-ghost btn-sm" data-alert="P99 latency spike 19s and 502 Bad Gateway on /api/upi/callback — ERR_PGBOUNCER_TIMEOUT">UPI Callback 502 Spike</button>
+            <button class="btn btn-ghost btn-sm" data-alert="api-gateway logging Redis ECONNRESET every 5 minutes on session-cluster, users logged out">Redis ECONNRESET Drop</button>
+            <button class="btn btn-ghost btn-sm" data-alert="DNS SERVFAIL on external SMTP relay (completely new alert)">Unknown Alert</button>
+          </div>
+          <div class="inline-select" style="margin-top: 12px;">
+            <input type="text" id="oncallInput" style="flex:1;" placeholder="Paste alert message or error code..." />
+            <button class="btn btn-emerald" id="oncallMatchBtn">Analyze Alert</button>
+          </div>
+        </div>
+
+        <div id="oncallResult" style="margin-top: 16px;"></div>
+      </section>
+
+      <!-- TAB 5: KEYS & MCP SETUP -->
+      <section class="tab-panel" id="panel-keys">
+        <div class="two-col">
+          <div class="card">
+            <h3>Teammate Space-Scoped Keys</h3>
+            <p class="muted small">Every teammate gets a key strictly scoped to <code id="keysSpaceLabel">kolkata-fintech-api</code>. Keys are stored as SHA-256 hashes.</p>
+
+            <form id="issueKeyForm" class="inline-form">
+              <input type="text" id="newKeyName" placeholder="Teammate name (e.g. Ananya Roy)" required />
+              <select id="newKeyTool">
+                <option value="opencode">OpenCode</option>
+                <option value="claude-code">Claude Code</option>
+                <option value="cursor">Cursor</option>
+                <option value="codex">Codex</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">Issue Key</button>
+            </form>
+
+            <div class="keys-list" id="keysList"></div>
+            <div class="cli-box" id="oneTimeKeyBox" style="display:none; margin-bottom:12px; border-color:rgba(245,158,11,0.5);">
+              <div class="muted small">Shown once (stored only as SHA-256 hash). Copy and store in your env:</div>
+              <code id="oneTimeKeyVal"></code>
+            </div>
+
+            <div class="scope-tester">
+              <h4>Live Space-Boundary Test</h4>
+              <p class="muted small">Verify that a teammate key cannot read or write another team's space.</p>
+              <div class="inline-select">
+                <select id="testKeySelect"></select>
+                <input type="text" id="testSpaceInput" value="other-team-space" />
+                <button class="btn btn-outline btn-sm" id="testScopeBtn">Test Access</button>
+              </div>
+              <div id="scopeTestResult" class="scope-result"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Connect Any Coding Agent (Geniffy MCP)</h3>
+            <p class="muted small">Switch between remote <code>https://api.geniffy.com/mcp</code> or the local RelayMem stdio MCP server (<code>node src/mcp-server.js</code>).</p>
+            <div class="config-tabs" id="configTabs">
+              <button class="filter-pill active" data-cfg="claude-code.mcp.json">Claude Code</button>
+              <button class="filter-pill" data-cfg="cursor.mcp.json">Cursor</button>
+              <button class="filter-pill" data-cfg="codex.config.toml">Codex</button>
+              <button class="filter-pill" data-cfg="opencode.json">OpenCode</button>
+              <button class="filter-pill" data-cfg="CLAUDE.md">CLAUDE.md</button>
+              <button class="filter-pill" data-cfg=".cursorrules">.cursorrules</button>
+              <button class="filter-pill" data-cfg="AGENTS.md">AGENTS.md</button>
+              <button class="filter-pill" data-cfg="OPENCODE.md">OPENCODE.md</button>
+            </div>
+            <pre class="code-box" id="configViewer"></pre>
+            <button class="btn btn-ghost btn-sm" id="copyConfigBtn" style="margin-top: 8px;">Copy Config</button>
+            <div class="cli-box">
+              <div class="muted small">Or install via official Geniffy CLI:</div>
+              <code>npx geniffy-cli setup --space kolkata-fintech-api</code>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <h3>Audit Log</h3>
+          <div class="audit-list" id="auditLogList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Add Memory -->
+  <div class="modal-backdrop" id="rememberModal" hidden>
+    <div class="modal">
+      <div class="card-head">
+        <h3>Record Memory (<code>remember()</code>)</h3>
+        <button class="btn btn-ghost btn-sm" id="closeRememberBtn">Close</button>
+      </div>
+      <form id="rememberForm" class="form-grid">
+        <div class="form-row">
+          <label>Kind
+            <select id="remKind">
+              <option value="dead_end">Dead End (Failed Fix)</option>
+              <option value="skill">Learned Skill (Goes to Review if ON)</option>
+              <option value="decision">Team Decision (ADR)</option>
+              <option value="incident">Past Incident / Outage</option>
+              <option value="note">Note</option>
+            </select>
+          </label>
+          <label>Tool
+            <select id="remTool">
+              <option value="claude-code">Claude Code</option>
+              <option value="cursor">Cursor</option>
+              <option value="codex">Codex</option>
+              <option value="opencode">OpenCode</option>
+            </select>
+          </label>
+          <label>Teammate
+            <input type="text" id="remTeammate" value="Arjun Sen" />
+          </label>
+        </div>
+        <label>Title
+          <input type="text" id="remTitle" required placeholder="Short summary of what failed or worked" />
+        </label>
+        <label>Details
+          <textarea id="remContent" rows="3" required placeholder="Root cause, why it failed, or exact fix steps..."></textarea>
+        </label>
+        <div class="form-row">
+          <label>Error Code (optional)
+            <input type="text" id="remErrorCode" placeholder="e.g. ERR_WEBHOOK_INVALID_SIGNATURE" />
+          </label>
+          <label>Tags (comma-separated)
+            <input type="text" id="remTags" placeholder="webhook, hmac, redis" />
+          </label>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="submit" class="btn btn-primary">Save Memory</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Correct Memory -->
+  <div class="modal-backdrop" id="correctModal" hidden>
+    <div class="modal">
+      <div class="card-head">
+        <h3>Replace Stale Memory (<code>correct()</code>)</h3>
+        <button class="btn btn-ghost btn-sm" id="closeCorrectBtn">Close</button>
+      </div>
+      <form id="correctForm" class="form-grid">
+        <input type="hidden" id="corOldId" />
+        <p class="muted small">Supersedes <code id="corOldLabel"></code> while keeping full audit history.</p>
+        <label>New Title
+          <input type="text" id="corTitle" required />
+        </label>
+        <label>Why the old fix stopped working
+          <input type="text" id="corReason" required placeholder="e.g. Dependency upgrade changed header format" />
+        </label>
+        <label>Corrected Fix / Content
+          <textarea id="corContent" rows="3" required></textarea>
+        </label>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="submit" class="btn btn-amber">Call correct()</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script>
+let state = null;
+let memoryFilter = 'all';
+let selectedConfig = 'claude-code.mcp.json';
+let lastPendingSkillId = null;
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts,
+  });
+  const data = await res.json();
+  if (!res.ok && !opts.allowErrorStatus) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return { status: res.status, data };
+}
+
+function fmtTime(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return iso;
+  }
+}
+
+function kindBadge(kind) {
+  const map = {
+    dead_end: ['pill-rose', 'DEAD END'],
+    skill: ['pill-emerald', 'SKILL'],
+    decision: ['pill-violet', 'DECISION'],
+    incident: ['pill-amber', 'INCIDENT'],
+    note: ['', 'NOTE'],
+  };
+  const [cls, label] = map[kind] || ['', kind.toUpperCase()];
+  return `<span class="pill ${cls}">${label}</span>`;
+}
+
+function statusBadge(status) {
+  if (status === 'pending_review') return '<span class="pill pill-amber">PENDING REVIEW</span>';
+  if (status === 'approved') return '<span class="pill pill-emerald">APPROVED</span>';
+  if (status === 'rejected') return '<span class="pill pill-rose">REJECTED</span>';
+  if (status === 'superseded') return '<span class="pill pill-rose">SUPERSEDED</span>';
+  return '';
+}
+
+function renderTimeline(containerId, items = []) {
+  const el = $(containerId);
+  if (!items || items.length === 0) {
+    el.innerHTML = '<div class="empty-state">No steps recorded yet.</div>';
+    return;
+  }
+  el.innerHTML = items
+    .map(
+      (item) => `
+      <div class="tl-item ${esc(item.status)}">
+        <div class="tl-title">
+          <span>${esc(item.step)}. ${esc(item.action)}</span>
+          <span class="pill">${esc(item.durationMs != null ? `${item.durationMs}ms` : item.status)}</span>
+        </div>
+        <div class="tl-detail">${esc(item.detail)}</div>
+      </div>`
+    )
+    .join('');
+}
+
+function renderHeaderAndMetrics() {
+  $('spaceName').textContent = state.space;
+  $('keysSpaceLabel').textContent = state.space;
+  const backend = state.backend || { label: 'Local Relay Mode', cloudEnabled: false };
+  const badge = $('backendBadge');
+  badge.textContent = backend.label;
+  badge.className = `pill ${backend.cloudEnabled ? 'pill-emerald' : 'pill-accent'}`;
+
+  $('reviewModeToggle').checked = Boolean(state.reviewMode);
+  $('reviewModeState').textContent = state.reviewMode ? 'ON' : 'OFF';
+
+  const pending = state.counts.pendingReview;
+  $('metricPendingCount').textContent = pending;
+  const tabPending = $('tabPendingBadge');
+  tabPending.textContent = pending > 0 ? pending : '';
+  tabPending.className = `tab-count ${pending > 0 ? 'has-pending' : ''}`;
+  $('tabHandoffBadge').textContent = state.counts.handoffs;
+
+  const savings = state.metrics.savings;
+  if (savings) {
+    $('metricTokensSaved').textContent = `${savings.tokensSaved.toLocaleString()} tokens`;
+    $('metricTokensPct').textContent = `${savings.tokenSavingsPct}% fewer tokens (${savings.baseline.tokens.toLocaleString()} -> ${savings.memoryOn.tokens.toLocaleString()})`;
+    $('metricStepsSaved').textContent = `${savings.stepsSaved} steps`;
+    $('metricStepsDetail').textContent = `${savings.baseline.steps} turns -> ${savings.memoryOn.steps} turns`;
+    $('metricDeadEndsSkipped').textContent = `${savings.deadEndsSkipped}`;
+  } else {
+    $('metricTokensSaved').textContent = '—';
+    $('metricTokensPct').textContent = 'Run Agent A & Agent B to measure';
+    $('metricStepsSaved').textContent = '—';
+    $('metricStepsDetail').textContent = 'Fewer tool turns per bug';
+    $('metricDeadEndsSkipped').textContent = '—';
+  }
+}
+
+function renderDemoPanel() {
+  const base = state.metrics.baselineRun;
+  const mem = state.metrics.memoryOnRun;
+  const corr = state.metrics.correctedRun;
+
+  if (base) {
+    $('agentAStats').textContent = `${base.steps} steps · ${base.failedAttempts} dead ends · ${base.tokens.toLocaleString()} tok · ${base.durationMs}ms`;
+    renderTimeline('agentATimeline', base.timeline);
+  } else {
+    $('agentAStats').textContent = 'Not run yet';
+    $('agentATimeline').innerHTML =
+      '<div class="empty-state">Click <strong>Run Agent A</strong> to execute real tests against the buggy webhook verifier.</div>';
+  }
+
+  if (mem) {
+    $('agentBTitle').textContent = mem.agent || 'Agent B';
+    $('agentBStats').textContent = `${mem.steps} steps · ${mem.failedAttempts} failed · ${mem.tokens.toLocaleString()} tok · ${mem.durationMs}ms`;
+    renderTimeline('agentBTimeline', mem.timeline);
+  } else {
+    $('agentBStats').textContent = 'Not run yet';
+    $('agentBTimeline').innerHTML =
+      '<div class="empty-state">Run Agent B after Agent A to watch it skip both dead ends and apply the working fix on Attempt #1.</div>';
+  }
+
+  const pendingSkill = state.memories.find((m) => m.kind === 'skill' && m.status === 'pending_review');
+  const approveBtn = $('quickApproveBtn');
+  if (pendingSkill) {
+    lastPendingSkillId = pendingSkill.id;
+    approveBtn.disabled = false;
+    approveBtn.textContent = `Approve ${pendingSkill.id}`;
+    $('reviewStepCopy').textContent = `Awaiting human OK: "${pendingSkill.title}". Try running Agent B before approving to see the Review Gate block it!`;
+  } else {
+    lastPendingSkillId = null;
+    approveBtn.disabled = true;
+    approveBtn.textContent = 'Approve Skill';
+    const approvedSkill = state.memories.find((m) => m.kind === 'skill' && m.status === 'approved');
+    $('reviewStepCopy').textContent = approvedSkill
+      ? `Approved: "${approvedSkill.title}" — teammates' agents may apply it directly.`
+      : 'Waiting for Agent A to propose a learned skill.';
+  }
+
+  if (corr) {
+    $('correctResultCard').style.display = 'block';
+    $('correctStats').textContent = `Superseded: ${corr.supersededId || 'none'} -> New: ${corr.replacementId} (${corr.passCount} tests pass)`;
+    renderTimeline('correctTimeline', corr.timeline);
+  } else {
+    $('correctResultCard').style.display = 'none';
+  }
+}
+
+async function renderMemoryList(searchQuery = null) {
+  let items = state.memories;
+  const q = searchQuery !== null ? searchQuery : $('memorySearchInput').value.trim();
+
+  if (q) {
+    const { data } = await api('/api/search', {
+      method: 'POST',
+      body: JSON.stringify({ query: q }),
+    });
+    items = data.results;
+  }
+
+  items = items.filter((m) => {
+    if (memoryFilter === 'all') return true;
+    if (memoryFilter === 'pending_review' || memoryFilter === 'superseded') return m.status === memoryFilter;
+    return m.kind === memoryFilter;
+  });
+
+  const el = $('memoryList');
+  if (items.length === 0) {
+    el.innerHTML = '<div class="empty-state">No memories match this filter/query.</div>';
+    return;
+  }
+
+  el.innerHTML = items
+    .map((m) => {
+      const actions = [];
+      if (m.status === 'pending_review') {
+        actions.push(`<button class="btn btn-emerald btn-sm" data-review="approved" data-id="${esc(m.id)}">Approve</button>`);
+        actions.push(`<button class="btn btn-danger btn-sm" data-review="rejected" data-id="${esc(m.id)}">Reject</button>`);
+      }
+      if (m.status !== 'superseded') {
+        actions.push(`<button class="btn btn-outline btn-sm" data-correct="${esc(m.id)}" data-title="${esc(m.title)}">correct()</button>`);
+      }
+      actions.push(`<button class="btn btn-ghost btn-sm" data-forget="${esc(m.id)}">forget</button>`);
+
+      const extra = [];
+      if (m.supersededBy) extra.push(`<span class="pill pill-rose">Replaced by ${esc(m.supersededBy)}</span>`);
+      if (m.corrects) extra.push(`<span class="pill pill-amber">Corrects ${esc(m.corrects)}</span>`);
+      if (m.score !== undefined && q) extra.push(`<span class="pill pill-accent">match ${Math.round(m.score * 100)}%</span>`);
+
+      return `
+        <article class="mem-card ${esc(m.status)}">
+          <div class="mem-head">
+            <div>
+              <div class="mem-badges">
+                ${kindBadge(m.kind)}
+                ${statusBadge(m.status)}
+                ${extra.join('')}
+              </div>
+              <div class="mem-title">${esc(m.title)}</div>
+            </div>
+            <div class="mem-actions">${actions.join('')}</div>
+          </div>
+          <p class="mem-content">${esc(m.content)}</p>
+          ${m.fixCommand ? `<pre class="code-box" style="margin:6px 0;">${esc(m.fixCommand)}</pre>` : ''}
+          <div class="mem-meta">
+            <span>id: ${esc(m.id)}</span>
+            <span>tool: ${esc(m.tool || 'mcp')}</span>
+            <span>by: ${esc(m.teammate || 'team')}</span>
+            ${m.errorCode ? `<span>err: ${esc(m.errorCode)}</span>` : ''}
+            <span>${esc(fmtTime(m.updatedAt || m.createdAt))}</span>
+          </div>
+        </article>`;
+    })
+    .join('');
+
+  el.querySelectorAll('[data-review]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const { data } = await api('/api/review/decision', {
+        method: 'POST',
+        body: JSON.stringify({ id: btn.dataset.id, decision: btn.dataset.review, reviewer: 'Priya Mukherjee' }),
+      });
+      applySnapshot(data.snapshot);
+      toast(`Marked ${btn.dataset.id} as ${btn.dataset.review}`);
+      refreshBriefing();
+    });
+  });
+
+  el.querySelectorAll('[data-correct]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $('corOldId').value = btn.dataset.correct;
+      $('corOldLabel').textContent = `${btn.dataset.correct} — ${btn.dataset.title}`;
+      $('corTitle').value = `${btn.dataset.title} (v2)`;
+      $('corReason').value = '';
+      $('corContent').value = '';
+      $('correctModal').hidden = false;
+    });
+  });
+
+  el.querySelectorAll('[data-forget]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const { data } = await api(`/api/memories/${encodeURIComponent(btn.dataset.forget)}`, { method: 'DELETE' });
+      applySnapshot(data.snapshot);
+      toast(`Removed ${btn.dataset.forget}`);
+    });
+  });
+}
+
+function renderHandoffs() {
+  const el = $('handoffList');
+  if (!state.handoffs.length) {
+    el.innerHTML = '<div class="empty-state">No session handoffs yet. Run Agent A or save a manual handoff above.</div>';
+    return;
+  }
+  el.innerHTML = state.handoffs
+    .map(
+      (h) => `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <span class="pill pill-accent">${esc(h.tool)}</span>
+            <span class="pill">${esc(h.teammate)}</span>
+            <h3>${esc(h.summary)}</h3>
+          </div>
+          <div class="run-stats">${esc(fmtTime(h.createdAt))}<br/><code>${esc(h.id)}</code></div>
+        </div>
+        <div class="handoff-grid">
+          <div class="ho-box done">
+            <h4>Done</h4>
+            <ul>${(h.done || []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li>—</li>'}</ul>
+          </div>
+          <div class="ho-box next">
+            <h4>Next</h4>
+            <ul>${(h.next || []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li>—</li>'}</ul>
+          </div>
+          <div class="ho-box broken">
+            <h4>Broken</h4>
+            <ul>${(h.broken || []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li>None reported</li>'}</ul>
+          </div>
+        </div>
+      </div>`
+    )
+    .join('');
+}
+
+function renderKeysAndAudit() {
+  if (!state.keys.length) {
+    $('keysList').innerHTML = '<div class="empty-state">No keys issued yet. Issue a teammate key above (shown once, stored as SHA-256 hash only).</div>';
+  } else {
+    $('keysList').innerHTML = state.keys
+      .map(
+        (k) => `
+        <div class="key-row ${k.revoked ? 'revoked' : ''}">
+          <div>
+            <strong>${esc(k.teammate)}</strong>
+            <span class="pill">${esc(k.defaultTool)}</span>
+            ${k.revoked ? '<span class="pill pill-rose">REVOKED</span>' : '<span class="pill pill-emerald">SCOPED</span>'}
+            <div class="mem-meta"><code>${esc(k.preview)}</code> · space: ${esc(k.space)}</div>
+          </div>
+          <div class="mem-actions">
+            ${!k.revoked ? `<button class="btn btn-danger btn-sm" data-revoke-key="${esc(k.id)}">Revoke</button>` : ''}
+          </div>
+        </div>`
+      )
+      .join('');
+  }
+
+  $('keysList').querySelectorAll('[data-revoke-key]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const { data } = await api('/api/keys/revoke', {
+        method: 'POST',
+        body: JSON.stringify({ keyId: btn.dataset.revokeKey }),
+      });
+      applySnapshot(data.snapshot);
+      toast('Key revoked immediately');
+    });
+  });
+
+  $('testKeySelect').innerHTML = state.keys.length
+    ? state.keys.map((k) => `<option value="${esc(k.id)}">${esc(k.teammate)} (${k.revoked ? 'revoked' : k.space})</option>`).join('')
+    : '<option value="">Issue a key first</option>';
+
+  $('configViewer').textContent = (state.configs && state.configs[selectedConfig]) || '// Config not found';
+
+  $('auditLogList').innerHTML = state.auditLog
+    .map(
+      (a) => `
+      <div class="audit-row">
+        <span style="min-width:105px;">${esc(fmtTime(a.at))}</span>
+        <span class="act">${esc(a.action)}</span>
+        <span><strong>${esc(a.actor)}</strong> (${esc(a.tool)}): ${esc(a.detail)}</span>
+      </div>`
+    )
+    .join('');
+}
+
+function applySnapshot(snapshot) {
+  state = { ...state, ...snapshot };
+  renderHeaderAndMetrics();
+  renderDemoPanel();
+  renderMemoryList();
+  renderHandoffs();
+  renderKeysAndAudit();
+}
+
+async function refreshBriefing() {
+  const task = $('briefingTaskInput').value.trim();
+  const { data } = await api('/api/briefing', {
+    method: 'POST',
+    body: JSON.stringify({ task, tool: $('agentBTool').value, teammate: 'Priya Mukherjee' }),
+  });
+  const compact = {
+    space: data.space,
+    reviewMode: data.reviewMode,
+    safetyNotice: data.safetyNotice,
+    estimatedTokens: data.estimatedTokens,
+    tokenCap: data.tokenCap,
+    duplicatesDropped: data.duplicatesDropped,
+    summary: data.summary,
+    deadEndsToSkip: data.deadEnds.map((d) => ({ id: d.id, title: d.title })),
+    approvedSkills: data.approvedSkills.map((s) => ({ id: s.id, title: s.title })),
+    pendingReviewSkills: data.pendingSkills.map((s) => ({ id: s.id, title: s.title })),
+    supersededWarnings: data.supersededFixes.map((s) => ({ id: s.id, title: s.title, replacedBy: s.supersededBy })),
+    latestHandoff: data.latestHandoff
+      ? {
+          from: `${data.latestHandoff.tool} (${data.latestHandoff.teammate})`,
+          done: data.latestHandoff.done,
+          next: data.latestHandoff.next,
+          broken: data.latestHandoff.broken,
+        }
+      : null,
+  };
+  $('briefingOutput').textContent = JSON.stringify(compact, null, 2);
+}
+
+async function loadState() {
+  const { data } = await api('/api/state');
+  state = data;
+  applySnapshot(data);
+  await refreshBriefing();
+}
+
+// ---- Wire Events ----
+document.querySelectorAll('.tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+    tab.classList.add('active');
+    $(`panel-${tab.dataset.tab}`).classList.add('active');
+  });
+});
+
+$('reviewModeToggle').addEventListener('change', async (e) => {
+  const { data } = await api('/api/review/toggle', {
+    method: 'POST',
+    body: JSON.stringify({ enabled: e.target.checked }),
+  });
+  applySnapshot(data.snapshot);
+  toast(`Review Gate turned ${data.reviewMode ? 'ON' : 'OFF'}`);
+});
+
+$('resetDemoBtn').addEventListener('click', async () => {
+  const { data } = await api('/api/demo/reset', { method: 'POST' });
+  applySnapshot(data.snapshot);
+  await refreshBriefing();
+  toast('Demo reset to clean buggy baseline');
+});
+
+$('runAgentABtn').addEventListener('click', async () => {
+  const btn = $('runAgentABtn');
+  btn.disabled = true;
+  btn.textContent = 'Running tests...';
+  try {
+    const { data } = await api('/api/demo/agent-a', { method: 'POST' });
+    applySnapshot(data.snapshot);
+    await refreshBriefing();
+    toast(`Agent A finished: 2 dead ends saved, skill queued (${data.run.skillStatus})`);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run Agent A';
+  }
+});
+
+$('quickApproveBtn').addEventListener('click', async () => {
+  if (!lastPendingSkillId) return;
+  const { data } = await api('/api/review/decision', {
+    method: 'POST',
+    body: JSON.stringify({ id: lastPendingSkillId, decision: 'approved', reviewer: 'Priya Mukherjee' }),
+  });
+  applySnapshot(data.snapshot);
+  await refreshBriefing();
+  toast(`Approved learned skill ${lastPendingSkillId}!`);
+});
+
+$('runAgentBBtn').addEventListener('click', async () => {
+  const btn = $('runAgentBBtn');
+  btn.disabled = true;
+  btn.textContent = 'Running...';
+  try {
+    const tool = $('agentBTool').value;
+    const teammate = tool === 'cursor' ? 'Priya Mukherjee' : tool === 'codex' ? 'Rohan Das' : 'Dev Team';
+    const { data } = await api('/api/demo/agent-b', {
+      method: 'POST',
+      body: JSON.stringify({ tool, teammate }),
+    });
+    applySnapshot(data.snapshot);
+    await refreshBriefing();
+    if (data.run.blockedByReview) {
+      $('agentBTitle').textContent = data.run.agent;
+      $('agentBStats').textContent = 'PAUSED by Review Gate';
+      renderTimeline('agentBTimeline', data.run.timeline);
+      toast('Review Gate paused Agent B — approve the learned skill first!');
+    } else {
+      const pct = data.snapshot.metrics.savings?.tokenSavingsPct ?? 0;
+      toast(`Agent B passed on attempt #1! Saved ${pct}% tokens vs Memory OFF`);
+    }
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run Agent B';
+  }
+});
+
+$('runCorrectBtn').addEventListener('click', async () => {
+  const btn = $('runCorrectBtn');
+  btn.disabled = true;
+  btn.textContent = 'Running...';
+  try {
+    const { data } = await api('/api/demo/correct-fix', { method: 'POST', body: JSON.stringify({}) });
+    applySnapshot(data.snapshot);
+    await refreshBriefing();
+    toast(`correct() superseded Fix #3 with ${data.run.replacementId}!`);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run Regression & correct()';
+  }
+});
+
+$('refreshBriefingBtn').addEventListener('click', refreshBriefing);
+
+$('memorySearchInput').addEventListener('input', () => renderMemoryList());
+$('memoryFilters').querySelectorAll('.filter-pill').forEach((pill) => {
+  pill.addEventListener('click', () => {
+    $('memoryFilters').querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
+    pill.classList.add('active');
+    memoryFilter = pill.dataset.filter;
+    renderMemoryList();
+  });
+});
+
+// Modals
+$('openRememberBtn').addEventListener('click', () => { $('rememberModal').hidden = false; });
+$('closeRememberBtn').addEventListener('click', () => { $('rememberModal').hidden = true; });
+$('closeCorrectBtn').addEventListener('click', () => { $('correctModal').hidden = true; });
+
+$('rememberForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    kind: $('remKind').value,
+    tool: $('remTool').value,
+    teammate: $('remTeammate').value.trim(),
+    title: $('remTitle').value.trim(),
+    content: $('remContent').value.trim(),
+    errorCode: $('remErrorCode').value.trim(),
+    tags: $('remTags').value.split(',').map((t) => t.trim()).filter(Boolean),
+  };
+  const { data } = await api('/api/remember', { method: 'POST', body: JSON.stringify(payload) });
+  applySnapshot(data.snapshot);
+  $('rememberModal').hidden = true;
+  e.target.reset();
+  toast(`Saved ${data.entry.id} (${data.entry.status})`);
+});
+
+$('correctForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    oldId: $('corOldId').value,
+    title: $('corTitle').value.trim(),
+    reason: $('corReason').value.trim(),
+    content: $('corContent').value.trim(),
+    tool: 'codex',
+    teammate: 'Rohan Das',
+  };
+  const { data } = await api('/api/correct', { method: 'POST', body: JSON.stringify(payload) });
+  applySnapshot(data.snapshot);
+  $('correctModal').hidden = true;
+  toast(`Superseded ${payload.oldId} -> ${data.replacement.id}`);
+});
+
+// Manual Handoff
+$('handoffForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const lines = (id) => $(id).value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const { data } = await api('/api/handoff', {
+    method: 'POST',
+    body: JSON.stringify({
+      tool: $('hoTool').value,
+      teammate: $('hoTeammate').value.trim(),
+      summary: $('hoSummary').value.trim(),
+      done: lines('hoDone'),
+      next: lines('hoNext'),
+      broken: lines('hoBroken'),
+    }),
+  });
+  applySnapshot(data.snapshot);
+  e.target.reset();
+  toast(`Saved handoff ${data.entry.id}`);
+});
+
+// On-Call Incident Agent
+async function analyzeAlert(alertText) {
+  if (!alertText.trim()) return;
+  const { data } = await api('/api/oncall/match', {
+    method: 'POST',
+    body: JSON.stringify({ alert: alertText }),
+  });
+  applySnapshot(data.snapshot);
+  const m = data.match;
+  const out = $('oncallResult');
+  if (!m.matched) {
+    out.innerHTML = `<div class="card"><div class="empty-state">${esc(m.message)}</div></div>`;
+    return;
+  }
+  out.innerHTML = `
+    <div class="oncall-card">
+      <div class="mem-badges">
+        <span class="pill pill-amber">${m.confidence}% MATCH</span>
+        <span class="pill pill-accent">${esc(m.incident.incidentCode || m.incident.id)}</span>
+        <span class="pill">${esc(m.incident.tool)} · ${esc(m.incident.teammate)}</span>
+      </div>
+      <h3 style="margin:8px 0 4px; font-size:18px;">"${esc(m.headline)}"</h3>
+      <p class="muted">${esc(m.incident.title)}</p>
+      ${m.similarityExplanation ? `<p class="small" style="color:var(--accent); margin:6px 0;">${esc(m.similarityExplanation)}</p>` : ''}
+      <p style="margin:8px 0 0; font-size:13px;">${esc(m.incident.content)}</p>
+      <div style="margin-top:12px; font-size:12px; color:var(--muted);">Recommended fix step from memory:</div>
+      <div class="oncall-fix">${esc(m.recommendedStep)}</div>
+    </div>`;
+}
+
+document.querySelectorAll('[data-alert]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    $('oncallInput').value = btn.dataset.alert;
+    analyzeAlert(btn.dataset.alert);
+  });
+});
+$('oncallMatchBtn').addEventListener('click', () => analyzeAlert($('oncallInput').value));
+
+// Keys & MCP Config
+$('issueKeyForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { data } = await api('/api/keys', {
+    method: 'POST',
+    body: JSON.stringify({ teammate: $('newKeyName').value.trim(), defaultTool: $('newKeyTool').value }),
+  });
+  applySnapshot(data.snapshot);
+  $('oneTimeKeyVal').textContent = `RELAYMEM_TEAMMATE_KEY=${data.key.rawKey}`;
+  $('oneTimeKeyBox').style.display = 'flex';
+  e.target.reset();
+  toast(`Issued scoped key for ${data.key.teammate} (shown once)`);
+});
+
+$('testScopeBtn').addEventListener('click', async () => {
+  const keyId = $('testKeySelect').value;
+  if (!keyId) {
+    toast('Issue a teammate key first to test scope boundaries.');
+    return;
+  }
+  const { status, data } = await api('/api/keys/test-scope', {
+    method: 'POST',
+    allowErrorStatus: true,
+    body: JSON.stringify({ keyId, targetSpace: $('testSpaceInput').value.trim() }),
+  });
+  if (data.snapshot) applySnapshot(data.snapshot);
+  const el = $('scopeTestResult');
+  if (status === 200) {
+    el.className = 'scope-result ok';
+    el.textContent = `200 OK — Allowed inside "${data.testedSpace}" for ${data.keyRecord.teammate}`;
+  } else {
+    el.className = 'scope-result err';
+    el.textContent = `${status} BLOCKED — ${data.error}`;
+  }
+});
+
+$('configTabs').querySelectorAll('.filter-pill').forEach((pill) => {
+  pill.addEventListener('click', () => {
+    $('configTabs').querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedConfig = pill.dataset.cfg;
+    $('configViewer').textContent = (state.configs && state.configs[selectedConfig]) || '';
+  });
+});
+
+$('copyConfigBtn').addEventListener('click', () => {
+  navigator.clipboard?.writeText($('configViewer').textContent);
+  toast(`Copied ${selectedConfig}`);
+});
+
+loadState().catch((err) => toast(`Load error: ${err.message}`));
+
+  </script>
+</body>
+</html>

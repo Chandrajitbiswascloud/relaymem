@@ -1,0 +1,143 @@
+{
+  "generatedAt": "2026-12-20T14:28:22.650Z",
+  "nodeVersion": "v22.23.5",
+  "space": "kolkata-fintech-api",
+  "measurementMethod": "exact_bytes_div_4_no_synthetic_llm_overhead",
+  "note": "Token counts reflect real bytes read/written (code, test TAP outputs, briefing JSON) divided by 4. Wall-clock times reflect real Node.js child_process test executions.",
+  "savings": {
+    "tokensSaved": 1979,
+    "tokenSavingsPct": 57,
+    "stepsSaved": 5,
+    "stepSavingsPct": 63,
+    "msSaved": 298,
+    "minutesSaved": 0.005,
+    "deadEndsSkipped": 2,
+    "reusedEntryId": "skl_684fb018",
+    "measurementMethod": "measured_bytes_div_4_plus_real_node_test_timing",
+    "headline": "Same task: 8 steps -> 3 steps (63% fewer), 0.39s -> 0.09s, 3454 tokens -> 1475 tokens (57% fewer).",
+    "baseline": {
+      "agent": "Agent A (Claude Code)",
+      "tool": "claude-code",
+      "teammate": "Arjun Sen",
+      "memoryEnabled": false,
+      "measurementMethod": "exact_bytes_div_4",
+      "steps": 8,
+      "failedAttempts": 2,
+      "tokens": 3454,
+      "durationMs": 385,
+      "passed": true,
+      "passCount": 4,
+      "skillId": "skl_684fb018",
+      "skillStatus": "pending_review",
+      "handoffId": "ho_ef5ffbf2",
+      "timeline": [
+        {
+          "step": 1,
+          "action": "Re-read webhook module & reproduce failure (Memory OFF)",
+          "tool": "claude-code",
+          "status": "reproduced",
+          "tokens": 1451,
+          "detail": "Blank session: no briefing loaded. Baseline tests: 1 passed, 3 failed.",
+          "durationMs": 99
+        },
+        {
+          "step": 2,
+          "action": "Attempt Fix #1: Sort JSON keys + lowercase hex",
+          "tool": "claude-code",
+          "status": "failed",
+          "tokens": 694,
+          "detail": "FAILED (2 pass / 2 fail) — recorded dead end dead_a73e2550",
+          "memoryId": "dead_a73e2550",
+          "durationMs": 102
+        },
+        {
+          "step": 3,
+          "action": "Attempt Fix #2: Widen timestamp tolerance to 900s",
+          "tool": "claude-code",
+          "status": "failed",
+          "tokens": 692,
+          "detail": "FAILED (0 pass / 4 fail) — recorded dead end dead_43890ca9",
+          "memoryId": "dead_43890ca9",
+          "durationMs": 90
+        },
+        {
+          "step": 4,
+          "action": "Attempt Fix #3: HMAC over exact rawBody Buffer + timingSafeEqual",
+          "tool": "claude-code",
+          "status": "passed",
+          "tokens": 617,
+          "detail": "PASSED (4/4 tests) — saved learned skill skl_684fb018 (pending_review)",
+          "memoryId": "skl_684fb018",
+          "skillStatus": "pending_review",
+          "durationMs": 87
+        }
+      ]
+    },
+    "memoryOn": {
+      "agent": "Agent B (cursor)",
+      "tool": "cursor",
+      "teammate": "Priya Mukherjee",
+      "memoryEnabled": true,
+      "blockedByReview": false,
+      "measurementMethod": "exact_bytes_div_4",
+      "steps": 3,
+      "failedAttempts": 0,
+      "tokens": 1475,
+      "durationMs": 87,
+      "passed": true,
+      "passCount": 4,
+      "deadEndsSkipped": 2,
+      "appliedPatch": "fix3-working.js",
+      "appliedSkillId": "skl_684fb018",
+      "handoffId": "ho_0c0bd1b1",
+      "timeline": [
+        {
+          "step": 1,
+          "action": "briefing() loaded in fresh cursor session (Memory ON)",
+          "tool": "cursor",
+          "status": "recalled",
+          "tokens": 858,
+          "detail": "Found 2 dead end(s), 1 approved skill(s), 0 pending review, 0 superseded fix(es).",
+          "briefSummary": "SKIP 2 KNOWN DEAD END(S): Dead End: Increasing skew tolerance to 900s without rawBody HMAC | Dead End: Sorting JSON keys & lowercasing v1 signature\nAPPROVED SKILL (advice — verify with tests): Verify payment webhooks over exact rawBody Buffer + abs(skew) + timingSafeEqual\nHANDOFF FROM CLAUDE-CODE (Arjun Sen): next = Human review needed: approve learned skill \"skl_684fb018\" before teammates auto-apply it; Check if dual-secret rotation header (multiple v1= entries) is enabled in staging"
+        },
+        {
+          "step": 2,
+          "action": "Skipped 2 known dead end(s) without retrying",
+          "tool": "cursor",
+          "status": "skipped",
+          "tokens": 0,
+          "detail": "Dead End: Increasing skew tolerance to 900s without rawBody HMAC • Dead End: Sorting JSON keys & lowercasing v1 signature",
+          "skippedIds": [
+            "dead_43890ca9",
+            "dead_a73e2550"
+          ]
+        },
+        {
+          "step": 3,
+          "action": "Applied approved skill directly (fix3-working.js)",
+          "tool": "cursor",
+          "status": "passed",
+          "tokens": 617,
+          "detail": "PASSED on Attempt #1 (4/4 tests) — 0 dead ends retried!",
+          "memoryId": "skl_684fb018",
+          "durationMs": 86
+        }
+      ]
+    }
+  },
+  "reviewGateCheck": {
+    "blockedBeforeApproval": true
+  },
+  "correctionDemo": {
+    "supersededId": "skl_684fb018",
+    "replacementId": "skl_bf8b12ef",
+    "passCount": 5,
+    "passed": true
+  },
+  "onCallStretch": {
+    "matched": true,
+    "confidence": 88,
+    "headline": "This looks like Last Tuesday (Dec 15, 2026 · 19:40 IST) — INC-2026-12-15",
+    "similarityExplanation": "Matched on: p99, latency, spike, 502, bad, gateway"
+  }
+}
