@@ -200,7 +200,7 @@ function loadConfigs() {
 
 export async function handleRequest(req, res) {
   try {
-    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const url = new URL(req.url || '/', `http://${req.headers?.host || 'localhost'}`);
     const pathname = url.pathname;
 
     // ---- Health / Status ----
@@ -380,3 +380,4 @@ if (isMain) {
 }
 
 export { server, store, adapter };
+export default handleRequest;

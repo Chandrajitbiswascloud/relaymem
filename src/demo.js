@@ -20,8 +20,21 @@ const RESULTS_FILE = path.join(__dirname, '..', 'docs', 'demo-results.json');
 
 export const TASK_TEXT = 'Fix ERR_WEBHOOK_INVALID_SIGNATURE failing on UPI payment webhook payloads';
 
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT
+);
+
+function isDirWritable(dir) {
+  try {
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function getTargetPaths() {
-  if (!process.env.VERCEL) {
+  if (!IS_SERVERLESS && isDirWritable(TARGET_DIR)) {
     return {
       dir: TARGET_DIR,
       webhookFile: path.join(TARGET_DIR, 'webhook.js'),
@@ -89,7 +102,7 @@ export async function runAgentADemo(adapter) {
   let failedAttempts = 0;
 
   resetTargetToBuggy();
-  const testSrc = fs.readFileSync(TEST_FILE, 'utf8');
+  const testSrc = fs.readFileSync(getTargetPaths().testFile, 'utf8');
   const baselineTest = runTargetTests();
   const step1Tok = approxTokens(TASK_TEXT + BUGGY_WEBHOOK + testSrc + baselineTest.output);
   steps += 2;

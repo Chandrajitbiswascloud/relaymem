@@ -7,10 +7,13 @@ import { redactValue, redactText, assembleBriefing } from './engine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_DATA_FILE = path.join(__dirname, '..', 'data', 'relaymem-store.json');
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT
+);
 export const DEFAULT_SPACE = process.env.GENIFFY_SPACE || 'kolkata-fintech-api';
 export const DEFAULT_DATA_FILE =
   process.env.RELAYMEM_DATA_FILE ||
-  (process.env.VERCEL ? path.join(os.tmpdir(), 'relaymem-store.json') : REPO_DATA_FILE);
+  (IS_SERVERLESS ? path.join(os.tmpdir(), 'relaymem-store.json') : REPO_DATA_FILE);
 
 function hashKey(rawKey) {
   return crypto.createHash('sha256').update(String(rawKey)).digest('hex');
@@ -197,7 +200,7 @@ export class MemoryStore {
 
   load() {
     const candidateFiles =
-      this.filePath === DEFAULT_DATA_FILE && process.env.VERCEL && this.filePath !== REPO_DATA_FILE
+      this.filePath === DEFAULT_DATA_FILE && IS_SERVERLESS && this.filePath !== REPO_DATA_FILE
         ? [this.filePath, REPO_DATA_FILE]
         : [this.filePath];
     for (const candidate of candidateFiles) {
@@ -223,8 +226,25 @@ export class MemoryStore {
   }
 
   save() {
-    fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-    fs.writeFileSync(this.filePath, JSON.stringify(this.state, null, 2), 'utf8');
+    try {
+      fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+      fs.writeFileSync(this.filePath, JSON.stringify(this.state, null, 2), 'utf8');
+    } catch (err) {
+      if (err && (err.code === 'EROFS' || err.code === 'EACCES' || err.code === 'ENOENT')) {
+        const fallback = path.join(os.tmpdir(), 'relaymem-store.json');
+        if (this.filePath !== fallback) {
+          this.filePath = fallback;
+          try {
+            fs.mkdirSync(path.dirname(fallback), { recursive: true });
+            fs.writeFileSync(fallback, JSON.stringify(this.state, null, 2), 'utf8');
+          } catch {
+            // Stay in-memory if filesystem is completely unwritable
+          }
+        }
+        return;
+      }
+      throw err;
+    }
   }
 
   resetDemoData({ keepKeys = true } = {}) {
