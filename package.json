@@ -7,7 +7,7 @@
     "start": "node src/server.js",
     "mcp": "node src/mcp-server.js",
     "demo": "node src/demo.js",
-    "lint": "node --check src/engine.js && node --check src/store.js && node --check src/mcp-server.js && node --check src/demo.js && node --check src/server.js && node --check demo-target/fixtures.js",
+    "lint": "node --check src/engine.js && node --check src/store.js && node --check src/mcp-server.js && node --check src/demo.js && node --check src/server.js && node --check api/index.js && node --check demo-target/fixtures.js",
     "build": "npm run lint",
     "test": "node --test tests/relaymem.test.js",
     "test:target": "node --test demo-target/webhook.test.js"

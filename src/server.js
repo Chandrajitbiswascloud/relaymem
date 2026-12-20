@@ -160,6 +160,16 @@ function sendJson(res, status, data) {
 }
 
 function readBody(req) {
+  if (req.body !== undefined) {
+    if (req.body === null) return Promise.resolve({});
+    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return Promise.resolve(req.body);
+    try {
+      const str = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body);
+      return Promise.resolve(str ? JSON.parse(str) : {});
+    } catch {
+      return Promise.reject(new Error('Invalid JSON request body'));
+    }
+  }
   return new Promise((resolve, reject) => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -188,7 +198,7 @@ function loadConfigs() {
   return AGENT_CONFIGS;
 }
 
-const server = http.createServer(async (req, res) => {
+export async function handleRequest(req, res) {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = url.pathname;
@@ -354,7 +364,9 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     sendJson(res, 500, { error: err.message });
   }
-});
+}
+
+const server = http.createServer(handleRequest);
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {

@@ -1,13 +1,16 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redactValue, redactText, assembleBriefing } from './engine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_DATA_FILE = path.join(__dirname, '..', 'data', 'relaymem-store.json');
 export const DEFAULT_SPACE = process.env.GENIFFY_SPACE || 'kolkata-fintech-api';
 export const DEFAULT_DATA_FILE =
-  process.env.RELAYMEM_DATA_FILE || path.join(__dirname, '..', 'data', 'relaymem-store.json');
+  process.env.RELAYMEM_DATA_FILE ||
+  (process.env.VERCEL ? path.join(os.tmpdir(), 'relaymem-store.json') : REPO_DATA_FILE);
 
 function hashKey(rawKey) {
   return crypto.createHash('sha256').update(String(rawKey)).digest('hex');
@@ -193,21 +196,27 @@ export class MemoryStore {
   }
 
   load() {
-    try {
-      if (fs.existsSync(this.filePath)) {
-        const raw = fs.readFileSync(this.filePath, 'utf8');
-        const parsed = JSON.parse(raw);
-        // Strip any legacy plaintext key fields from v1 stores automatically
-        if (Array.isArray(parsed.keys)) {
-          parsed.keys = parsed.keys.map(({ rawForDemo, ...safe }) => safe);
+    const candidateFiles =
+      this.filePath === DEFAULT_DATA_FILE && process.env.VERCEL && this.filePath !== REPO_DATA_FILE
+        ? [this.filePath, REPO_DATA_FILE]
+        : [this.filePath];
+    for (const candidate of candidateFiles) {
+      try {
+        if (fs.existsSync(candidate)) {
+          const raw = fs.readFileSync(candidate, 'utf8');
+          const parsed = JSON.parse(raw);
+          // Strip any legacy plaintext key fields from v1 stores automatically
+          if (Array.isArray(parsed.keys)) {
+            parsed.keys = parsed.keys.map(({ rawForDemo, ...safe }) => safe);
+          }
+          parsed.redactionTotal = parsed.redactionTotal || 0;
+          this.state = parsed;
+          this.space = this.state.space || DEFAULT_SPACE;
+          return;
         }
-        parsed.redactionTotal = parsed.redactionTotal || 0;
-        this.state = parsed;
-        this.space = this.state.space || DEFAULT_SPACE;
-        return;
+      } catch {
+        // Fall back to next candidate or clean seed state
       }
-    } catch {
-      // Fall back to clean seed state if file is unreadable
     }
     this.state = createSeedState(this.space);
     this.save();

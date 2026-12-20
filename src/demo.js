@@ -15,22 +15,48 @@ import { BUGGY_WEBHOOK, PATCHES } from '../demo-target/fixtures.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TARGET_DIR = path.join(__dirname, '..', 'demo-target');
-const WEBHOOK_FILE = path.join(TARGET_DIR, 'webhook.js');
 const TEST_FILE = path.join(TARGET_DIR, 'webhook.test.js');
 const RESULTS_FILE = path.join(__dirname, '..', 'docs', 'demo-results.json');
 
 export const TASK_TEXT = 'Fix ERR_WEBHOOK_INVALID_SIGNATURE failing on UPI payment webhook payloads';
 
+function getTargetPaths() {
+  if (!process.env.VERCEL) {
+    return {
+      dir: TARGET_DIR,
+      webhookFile: path.join(TARGET_DIR, 'webhook.js'),
+      testFile: TEST_FILE,
+    };
+  }
+  const dir = path.join(os.tmpdir(), 'relaymem-demo-target');
+  fs.mkdirSync(dir, { recursive: true });
+  const pkgFile = path.join(dir, 'package.json');
+  if (!fs.existsSync(pkgFile)) {
+    fs.writeFileSync(pkgFile, '{"type":"module"}\n', 'utf8');
+  }
+  const testFile = path.join(dir, 'webhook.test.js');
+  if (!fs.existsSync(testFile)) {
+    fs.copyFileSync(TEST_FILE, testFile);
+  }
+  const webhookFile = path.join(dir, 'webhook.js');
+  if (!fs.existsSync(webhookFile)) {
+    fs.writeFileSync(webhookFile, BUGGY_WEBHOOK, 'utf8');
+  }
+  return { dir, webhookFile, testFile };
+}
+
 function applyPatch(name) {
-  fs.writeFileSync(WEBHOOK_FILE, PATCHES[name], 'utf8');
+  const { webhookFile } = getTargetPaths();
+  fs.writeFileSync(webhookFile, PATCHES[name], 'utf8');
   return PATCHES[name];
 }
 
 function runTargetTests({ rotation = false } = {}) {
   const start = Date.now();
+  const { testFile } = getTargetPaths();
   const childEnv = { ...process.env, WEBHOOK_ROTATION_TEST: rotation ? '1' : '0' };
   delete childEnv.NODE_TEST_CONTEXT;
-  const res = spawnSync(process.execPath, ['--test', '--test-reporter=tap', TEST_FILE], {
+  const res = spawnSync(process.execPath, ['--test', '--test-reporter=tap', testFile], {
     env: childEnv,
     encoding: 'utf8',
     timeout: 10000,
@@ -50,7 +76,8 @@ function runTargetTests({ rotation = false } = {}) {
 }
 
 export function resetTargetToBuggy() {
-  fs.writeFileSync(WEBHOOK_FILE, BUGGY_WEBHOOK, 'utf8');
+  const { webhookFile } = getTargetPaths();
+  fs.writeFileSync(webhookFile, BUGGY_WEBHOOK, 'utf8');
   return { reset: true, file: 'demo-target/webhook.js' };
 }
 
