@@ -2,6 +2,10 @@
 
 > One shared project memory so a fresh coding agent in **Claude Code, Cursor, Codex, or OpenCode** never repeats a failed fix.
 
+[![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-None-brightgreen)](package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 ## The Problem & Who It Hurts
 Student teams and startups in Kolkata build with multiple coding agents at once — and every agent starts every session blank. When Agent A spends time and tokens trying two fixes that fail, Agent B in another tool forgets everything, re-reads the same files, and retries the exact same dead ends. Open-source maintainers hit the same loop answering repeat issues.
 
@@ -69,3 +73,7 @@ See [`docs/GUIDE.md`](docs/GUIDE.md) for the 2-minute script, copy-ready MCP con
 - **One shared space, scoped keys**: Each teammate gets a key stored as a **SHA-256 hash only** (raw key shown once on issuance). Cross-space access returns `403 wrong_space`; revoked keys return `403 revoked_key`.
 - **Review Gate (ON by default)**: New `skill` entries land in `pending_review` until a human approves or rejects them.
 - **Safety**: `src/engine.js` redacts API keys, `rmk_` keys, `whsec_` secrets, Bearer tokens, JWTs, PEM keys, `.env` secrets, emails, and phone numbers before writes. Every `briefing()` marks recalled entries as `trustLevel: "untrusted_advice"`.
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
